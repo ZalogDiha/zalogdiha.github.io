@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Zalog Diha</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #164f3a;
+      --primary-light: #247452;
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #1c2b23;
+      --muted: #5a6e62;
+      --border: #d5e0d9;
+      --danger: #b42318;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+
+    header {
+      background: var(--primary); color: #fff; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 1000;
+    }
+    header h1 { font-size: 18px; font-weight: 700; }
+
+    .container { padding: 14px; max-width: 600px; margin: auto; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+
+    /* 4 veliki gumbi za tip vonja */
+    .grid-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .type-btn {
+      padding: 18px 10px; border-radius: 12px; border: 2px solid var(--border);
+      background: #fff; color: var(--text); font-size: 15px; font-weight: 600;
+      text-align: center; cursor: pointer; transition: 0.15s;
+    }
+    .type-btn.active {
+      border-color: var(--primary); background: #e6f2ec; color: var(--primary);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 15px; background: #fff; color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 68px; }
+
+    .btn-submit {
+      width: 100%; padding: 15px; border: none; border-radius: 12px;
+      background: var(--primary); color: #fff; font-size: 16px; font-weight: 700;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-submit:disabled { opacity: 0.6; }
+
+    .btn-chip {
+      padding: 8px 12px; border-radius: 20px; border: 1px solid var(--border);
+      background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    #pickMap, #overviewMap { height: 220px; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; }
+    #overviewMap { height: 300px; }
+
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; z-index: 1000;
+    }
+    .tab-bar button {
+      flex: 1; border: none; background: none; color: var(--muted);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-bar button.active { color: var(--primary); background: #f0f6f3; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+    .status-msg { padding: 10px; border-radius: 10px; font-size: 14px; margin-top: 10px; display: none; }
+    .status-msg.ok { display: block; background: #e6f4ea; color: #137333; }
+    .status-msg.err { display: block; background: #fce8e6; color: var(--danger); }
+
+    .stat-big { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef2f0; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Zalog Diha</h1>
+  <span id="gpsBadge" style="font-size:12px;opacity:0.9">GPS ...</span>
+</header>
+
+<div class="container">
+  <!-- 1. PRIJAVA -->
+  <section id="page-submit" class="page active">
+    <div class="card">
+      <label>Kaj vohaš? (izberi 1 možnost)</label>
+      <div class="grid-types" id="typeGrid">
+        <button type="button" class="type-btn" data-val="KOTO">Koto</button>
+        <button type="button" class="type-btn" data-val="PERUTNINA">Perutnina</button>
+        <button type="button" class="type-btn" data-val="KURJENJE">Kurjenje odpadkov</button>
+        <button type="button" class="type-btn" data-val="OSTALO">Ostalo</button>
+      </div>
+      <div id="customDescWrap" style="display:none;margin-top:10px;">
+        <label>Opis vonjave</label>
+        <textarea id="customDesc" placeholder="Na kratko opiši vonjavo..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-2">
+        <div>
+          <label>Datum</label>
+          <input type="date" id="obsDate">
+        </div>
+        <div>
+          <label>Ura</label>
+          <input type="time" id="obsTime">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <label style="margin:0">Lokacija (premikaj žebljiček po potrebi)</label>
+        <button type="button" class="btn-chip" id="btnGps">Osveži GPS</button>
+      </div>
+      <div id="pickMap"></div>
+      <input type="text" id="locationText" value="Zalog" placeholder="Območje / ulica" style="margin-top:8px;">
+    </div>
+
+    <button type="button" class="btn-submit" id="btnSubmit">POŠLJI PRIJAVO</button>
+    <div id="submitStatus" class="status-msg"></div>
+  </section>
+
+  <!-- 2. SKUPNI PREGLED -->
+  <section id="page-overview" class="page">
+    <div class="card">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="periodChips">
+        <button class="btn-chip active" data-days="1">Danes</button>
+        <button class="btn-chip" data-days="7">7 dni</button>
+        <button class="btn-chip" data-days="30">30 dni</button>
+        <button class="btn-chip" data-days="0">Vse</button>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:8px;">
+        <span class="stat-big" id="totalCount">0</span>
+        <span style="color:var(--muted);font-size:14px;">prijav v izbranem obdobju</span>
+      </div>
+      <div id="typeBreakdown" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <label>Zemljevid koncentracije prijav</label>
+      <div id="overviewMap"></div>
+    </div>
+  </section>
+
+  <!-- 3. NAPREDNI PREGLED -->
+  <section id="page-stats" class="page">
+    <div class="card">
+      <label>Prijave po dnevih v tednu</label>
+      <canvas id="chartDays" height="190"></canvas>
+    </div>
+    <div class="card">
+      <label>Prijave po urah</label>
+      <canvas id="chartHours" height="190"></canvas>
+    </div>
+    <div class="card">
+      <label>Razmerje po vrsti vonjav</label>
+      <canvas id="chartTypes" height="200"></canvas>
+    </div>
+  </section>
+</div>
+
+<nav class="tab-bar">
+  <button class="active" data-tab="submit">Prijava</button>
+  <button data-tab="overview">Pregled</button>
+  <button data-tab="stats">Statistika</button>
+</nav>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz-VZQfezKW8t1a55pLqSCbiGU-rTMWQLiIF-voQBr-B624iWj_GSHolHX0b097_v8/exec';
+  const ZALOG_CENTER = [46.0605, 14.6145];
+
+  let selectedType = '';
+  let lat = ZALOG_CENTER[0], lng = ZALOG_CENTER[1];
+  let allReports = [];
+  let pickMap, pickMarker, overviewMap, overviewLayer;
+  let chartDays, chartHours, chartTypes;
+
+  // Samodejno nastavi trenutni datum in uro
+  function setNow() {
+    const now = new Date();
+    document.getElementById('obsDate').value = now.toISOString().slice(0, 10);
+    document.getElementById('obsTime').value =
+      String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  }
+  setNow();
+
+  // Zemljevid za izbiro lokacije
+  pickMap = L.map('pickMap').setView(ZALOG_CENTER, 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(pickMap);
+  pickMarker = L.marker(ZALOG_CENTER, { draggable: true }).addTo(pickMap);
+  pickMarker.on('dragend', () => {
+    const p = pickMarker.getLatLng();
+    lat = p.lat; lng = p.lng;
+  });
+  pickMap.on('click', (e) => {
+    lat = e.latlng.lat; lng = e.latlng.lng;
+    pickMarker.setLatLng(e.latlng);
+  });
+
+  function locateGps() {
+    const badge = document.getElementById('gpsBadge');
+    if (!navigator.geolocation) { badge.textContent = 'GPS ni na voljo'; return; }
+    badge.textContent = 'GPS iskanje...';
+    navigator.geolocation.getCurrentPosition(pos => {
+      lat = pos.coords.latitude; lng = pos.coords.longitude;
+      pickMarker.setLatLng([lat, lng]);
+      pickMap.setView([lat, lng], 15);
+      badge.textContent = 'GPS ✓';
+    }, () => {
+      badge.textContent = 'GPS ročno';
+    }, { enableHighAccuracy: true, timeout: 8000 });
+  }
+  locateGps();
+  document.getElementById('btnGps').onclick = locateGps;
+
+  // Izbira tipa vonja
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedType = btn.dataset.val;
+      document.getElementById('customDescWrap').style.display = selectedType === 'OSTALO' ? 'block' : 'none';
+    };
+  });
+
+  // Oddaja prijave
+  document.getElementById('btnSubmit').onclick = async () => {
+    const st = document.getElementById('submitStatus');
+    st.className = 'status-msg';
+    if (!selectedType) {
+      st.textContent = 'Najprej izberi vrsto vonjave.'; st.className = 'status-msg err'; return;
+    }
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true; btn.textContent = 'Pošiljam...';
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'submitReport',
+          form: {
+            odourType: selectedType,
+            customDescription: document.getElementById('customDesc').value.trim(),
+            dateOfObservation: document.getElementById('obsDate').value,
+            timeOfObservation: document.getElementById('obsTime').value,
+            latitude: lat,
+            longitude: lng,
+            locationText: document.getElementById('locationText').value.trim() || 'Zalog'
+          }
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        st.textContent = 'Hvala! Prijava ' + data.id + ' je oddana.';
+        st.className = 'status-msg ok';
+        document.getElementById('customDesc').value = '';
+        setNow();
+      } else {
+        throw new Error(data.error || 'Napaka pri oddaji.');
+      }
+    } catch (e) {
+      st.textContent = String(e.message || e); st.className = 'status-msg err';
+    } finally {
+      btn.disabled = false; btn.textContent = 'POŠLJI PRIJAVO';
+    }
+  };
+
+  // Preklop zavihkov
+  document.querySelectorAll('.tab-bar button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.getElementById('page-' + tab).classList.add('active');
+      if (tab === 'overview') {
+        if (!overviewMap) {
+          overviewMap = L.map('overviewMap').setView(ZALOG_CENTER, 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(overviewMap);
+          overviewLayer = L.layerGroup().addTo(overviewMap);
+        }
+        setTimeout(() => overviewMap.invalidateSize(), 100);
+        loadReports();
+      } else if (tab === 'stats') {
+        loadReports(true);
+      }
+    };
+  });
+
+  async function loadReports(renderCharts = false) {
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'getPublicData' })
+      });
+      const data = await res.json();
+      allReports = data.reports || [];
+      renderOverview(Number(document.querySelector('#periodChips .active').dataset.days));
+      if (renderCharts) renderStats(allReports);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  document.querySelectorAll('#periodChips .btn-chip').forEach(chip => {
+    chip.onclick = () => {
+      document.querySelectorAll('#periodChips .btn-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      renderOverview(Number(chip.dataset.days));
+    };
+  });
+
+  function renderOverview(days) {
+    const cutoff = days > 0 ? new Date(Date.now() - days * 86400000).toISOString().slice(0, 10) : '0000-01-01';
+    const filtered = allReports.filter(r => r.dateOfObservation >= cutoff);
+    document.getElementById('totalCount').textContent = filtered.length;
+
+    const counts = {};
+    const buckets = {};
+    filtered.forEach(r => {
+      counts[r.odourType] = (counts[r.odourType] || 0) + 1;
+      const key = r.latitude + ',' + r.longitude;
+      if (!buckets[key]) buckets[key] = { lat: r.latitude, lng: r.longitude, count: 0 };
+      buckets[key].count++;
+    });
+
+    const labels = { KOTO: 'Koto', PERUTNINA: 'Perutnina', KURJENJE: 'Kurjenje odpadkov', OSTALO: 'Ostalo' };
+    document.getElementById('typeBreakdown').innerHTML = Object.entries(counts)
+      .map(([k, v]) => `<div class="stat-row"><span>${labels[k] || k}</span><strong>${v}</strong></div>`).join('');
+
+    if (overviewLayer) {
+      overviewLayer.clearLayers();
+      Object.values(buckets).forEach(b => {
+        L.circleMarker([b.lat, b.lng], {
+          radius: Math.min(28, 7 + b.count * 3),
+          color: '#164f3a', fillColor: '#247452', fillOpacity: 0.45
+        }).bindPopup(`<strong>${b.count}</strong> prijav na tem območju`).addTo(overviewLayer);
+      });
+    }
+  }
+
+  function renderStats(reports) {
+    const days = Array(7).fill(0), hours = Array(24).fill(0), types = {};
+    reports.forEach(r => {
+      const h = Number(String(r.timeOfObservation || '').slice(0, 2));
+      if (h >= 0 && h < 24) hours[h]++;
+      const d = new Date(r.dateOfObservation + 'T12:00:00Z');
+      if (!isNaN(d.getTime())) days[(d.getUTCDay() + 6) % 7]++;
+      types[r.odourType] = (types[r.odourType] || 0) + 1;
+    });
+
+    if (chartDays) chartDays.destroy();
+    chartDays = new Chart(document.getElementById('chartDays'), {
+      type: 'bar',
+      data: { labels: ['Pon', 'Tor', 'Sre', 'Čet', 'Pet', 'Sob', 'Ned'], datasets: [{ data: days, backgroundColor: '#247452' }] },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    if (chartHours) chartHours.destroy();
+    chartHours = new Chart(document.getElementById('chartHours'), {
+      type: 'line',
+      data: { labels: hours.map((_, i) => String(i).padStart(2, '0')), datasets: [{ data: hours, borderColor: '#164f3a', fill: true, backgroundColor: 'rgba(36,116,82,0.15)' }] },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    if (chartTypes) chartTypes.destroy();
+    chartTypes = new Chart(document.getElementById('chartTypes'), {
+      type: 'doughnut',
+      data: { labels: Object.keys(types), datasets: [{ data: Object.values(types), backgroundColor: ['#164f3a', '#247452', '#d97706', '#64748b'] }] }
+    });
+  }
+</script>
+</body>
+</html>
