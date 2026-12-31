@@ -1,9 +1,0 @@
-{
-  "appId": "si.zalogdiha.app",
-  "appName": "Zalog Diha",
-  "webDir": "www",
-  "bundledWebRuntime": false,
-  "server": {
-    "androidScheme": "https"
-  }
-}
