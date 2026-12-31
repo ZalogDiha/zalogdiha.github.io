@@ -6,9 +6,10 @@
   <title>Zalog Diha</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#164f3a">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="logo.jpg">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -16,191 +17,424 @@
     :root {
       --primary: #164f3a;
       --primary-light: #247452;
-      --bg: #f4f7f5;
+      --primary-soft: #e7f3ec;
+      --bg: #f3f6f4;
       --card: #ffffff;
-      --text: #1c2b23;
-      --muted: #5a6e62;
-      --border: #d5e0d9;
+      --text: #16241d;
+      --muted: #5a6d62;
+      --border: #d7e2db;
       --danger: #b42318;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(22, 79, 58, 0.06);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text); }
 
+    body { display: flex; flex-direction: column; }
+
+    /* HEADER */
     header {
-      background: var(--primary); color: #fff; padding: 14px 16px;
+      background: var(--primary); color: #fff; padding: 12px 16px;
       display: flex; align-items: center; justify-content: space-between;
-      position: sticky; top: 0; z-index: 1000;
+      flex-shrink: 0; z-index: 1000;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
-    header h1 { font-size: 18px; font-weight: 700; }
-
-    .container { padding: 14px; max-width: 600px; margin: auto; }
-    .card {
-      background: var(--card); border-radius: 14px; padding: 14px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 12px;
-      border: 1px solid var(--border);
+    header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .gps-badge {
+      font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.16);
+      padding: 4px 10px; border-radius: 99px;
+    }
+    .help-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.45);
+      background: transparent; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
     }
 
-    /* 4 veliki gumbi za tip vonja */
-    .grid-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    /* MAIN CONTENT AREA */
+    .main-area {
+      flex: 1; min-height: 0; position: relative;
+      display: flex; flex-direction: column;
+    }
+    .page { display: none; flex: 1; min-height: 0; flex-direction: column; }
+    .page.active { display: flex; }
+
+    /* SCROLLABLE PAGES (Pregled, Statistika) */
+    .page-scroll { overflow-y: auto; padding: 14px 16px 20px; }
+
+    /* WIZARD (3 zasloni brez skrolanja) */
+    .wizard-step {
+      display: none; flex: 1; min-height: 0;
+      flex-direction: column; padding: 14px 16px;
+      max-width: 600px; width: 100%; margin: 0 auto;
+    }
+    .wizard-step.active { display: flex; }
+
+    .step-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; flex-shrink: 0;
+    }
+    .step-top h2 { font-size: 20px; font-weight: 800; color: var(--text); }
+    .step-pill {
+      font-size: 12px; font-weight: 800; color: var(--primary);
+      background: var(--primary-soft); padding: 4px 10px; border-radius: 99px;
+    }
+
+    /* STEP 1: Vrsta vonja */
+    .grid-types {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      flex: 1; align-content: center;
+    }
     .type-btn {
-      padding: 18px 10px; border-radius: 12px; border: 2px solid var(--border);
-      background: #fff; color: var(--text); font-size: 15px; font-weight: 600;
-      text-align: center; cursor: pointer; transition: 0.15s;
+      padding: 26px 12px; border-radius: 16px; border: 2px solid var(--border);
+      background: #fff; color: var(--text); font-size: 16px; font-weight: 700;
+      text-align: center; cursor: pointer; transition: all 0.15s ease;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     }
+    .type-btn .emoji { font-size: 28px; }
+    .type-btn:active { transform: scale(0.97); }
     .type-btn.active {
-      border-color: var(--primary); background: #e6f2ec; color: var(--primary);
+      border-color: var(--primary); background: var(--primary-soft); color: var(--primary);
+    }
+    #customDescWrap { display: none; margin-top: 12px; flex-shrink: 0; }
+    textarea {
+      width: 100%; padding: 12px; border: 1px solid var(--border);
+      border-radius: 12px; font-size: 15px; background: #fff; color: var(--text);
+      resize: none; height: 74px;
     }
 
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
-    input, textarea, select {
+    /* STEP 2: Lokacija */
+    .map-wrap {
+      flex: 1; min-height: 0; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border); box-shadow: var(--shadow); position: relative;
+    }
+    #pickMap { width: 100%; height: 100%; }
+    .street-bar {
+      margin-top: 12px; background: #fff; border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-shrink: 0;
+    }
+    .street-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .street-name { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+    /* STEP 3: Povzetek */
+    .summary-card {
+      background: #fff; border-radius: 16px; padding: 18px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .summary-row { border-bottom: 1px solid #edf2ef; padding-bottom: 10px; }
+    .summary-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .summary-k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .summary-v { font-size: 17px; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .summary-desc { font-size: 14px; color: var(--muted); margin-top: 2px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+    input[type="date"], input[type="time"] {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 15px; background: #fff; color: var(--text);
+      border-radius: 12px; font-size: 15px; font-weight: 600; background: #fbfcfb; color: var(--text);
     }
-    textarea { resize: vertical; min-height: 68px; }
 
-    .btn-submit {
-      width: 100%; padding: 15px; border: none; border-radius: 12px;
-      background: var(--primary); color: #fff; font-size: 16px; font-weight: 700;
-      cursor: pointer; margin-top: 8px;
+    /* NAV BUTTONS INSIDE WIZARD */
+    .wizard-actions {
+      display: flex; gap: 10px; margin-top: 14px; flex-shrink: 0;
     }
-    .btn-submit:disabled { opacity: 0.6; }
-
+    .btn-primary {
+      flex: 1; padding: 15px; border: none; border-radius: 14px;
+      background: var(--primary); color: #fff; font-size: 16px; font-weight: 800;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(22, 79, 58, 0.2);
+    }
+    .btn-primary:disabled { opacity: 0.6; }
+    .btn-secondary {
+      padding: 15px 18px; border: 1px solid var(--border); border-radius: 14px;
+      background: #fff; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer;
+    }
     .btn-chip {
-      padding: 8px 12px; border-radius: 20px; border: 1px solid var(--border);
-      background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+      padding: 7px 12px; border-radius: 99px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
     }
     .btn-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    #pickMap, #overviewMap { height: 220px; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; }
-    #overviewMap { height: 300px; }
+    .status-msg { padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; margin-top: 12px; display: none; text-align: center; }
+    .status-msg.ok { display: block; background: #e6f4ea; color: #137333; border: 1px solid #b7dfbf; }
+    .status-msg.err { display: block; background: #fce8e6; color: var(--danger); border: 1px solid #f5c2be; }
 
+    /* CARDS FOR OVERVIEW & STATS */
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 16px;
+      box-shadow: var(--shadow); margin-bottom: 14px; border: 1px solid var(--border);
+    }
+    .step-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 8px; display: block; }
+    #overviewMap { height: 280px; border-radius: 12px; border: 1px solid var(--border); }
+    .stat-hero { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 6px; }
+    .stat-big { font-size: 30px; font-weight: 800; color: var(--primary); }
+    .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #edf2ef; font-size: 14px; }
+    .stat-row:last-child { border-bottom: none; }
+
+    /* TAB BAR */
     .tab-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
-      background: #fff; border-top: 1px solid var(--border);
-      display: flex; z-index: 1000;
+      height: 66px; flex-shrink: 0; background: #fff; border-top: 1px solid var(--border);
+      display: flex; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
     }
     .tab-bar button {
       flex: 1; border: none; background: none; color: var(--muted);
-      font-size: 13px; font-weight: 600; cursor: pointer;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     }
-    .tab-bar button.active { color: var(--primary); background: #f0f6f3; }
+    .tab-bar button span.ico { font-size: 18px; line-height: 1; }
+    .tab-bar button.active { color: var(--primary); background: #f2f8f4; }
 
-    .page { display: none; }
-    .page.active { display: block; }
-    .status-msg { padding: 10px; border-radius: 10px; font-size: 14px; margin-top: 10px; display: none; }
-    .status-msg.ok { display: block; background: #e6f4ea; color: #137333; }
-    .status-msg.err { display: block; background: #fce8e6; color: var(--danger); }
-
-    .stat-big { font-size: 28px; font-weight: 800; color: var(--primary); }
-    .stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef2f0; font-size: 14px; }
+    /* INTRO OVERLAY (Swipe, samo prvič) */
+    .intro-overlay {
+      position: fixed; inset: 0; background: #f3f6f4; z-index: 9999;
+      display: none; flex-direction: column; justify-content: space-between;
+    }
+    .intro-overlay.show { display: flex; }
+    .intro-skip-row { display: flex; justify-content: flex-end; padding: 16px 20px 0; }
+    .intro-skip { background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; }
+    .intro-viewport { flex: 1; overflow: hidden; display: flex; align-items: center; }
+    .intro-track { display: flex; width: 300%; height: 100%; transition: transform 0.3s ease; }
+    .intro-slide {
+      width: 33.3333%; padding: 20px 28px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+    .intro-icon {
+      width: 82px; height: 82px; border-radius: 26px;
+      background: var(--primary-soft); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 38px; margin-bottom: 24px; box-shadow: var(--shadow);
+    }
+    .intro-slide h2 { font-size: 23px; font-weight: 800; color: var(--text); margin-bottom: 12px; }
+    .intro-slide p { font-size: 15px; color: var(--muted); max-width: 330px; line-height: 1.55; }
+    .intro-footer { padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .intro-dots { display: flex; gap: 8px; }
+    .intro-dot { width: 8px; height: 8px; border-radius: 50%; background: #c5d3ca; transition: 0.2s; }
+    .intro-dot.active { width: 24px; border-radius: 99px; background: var(--primary); }
+    .intro-next-btn {
+      width: 100%; max-width: 340px; padding: 15px; border: none; border-radius: 14px;
+      background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
+<!-- INTRO ZASLONI (prikažejo se samo prvič) -->
+<div class="intro-overlay" id="introOverlay">
+  <div class="intro-skip-row">
+    <button type="button" class="intro-skip" id="introSkip">Preskoči</button>
+  </div>
+  <div class="intro-viewport" id="introViewport">
+    <div class="intro-track" id="introTrack">
+      <div class="intro-slide">
+        <div class="intro-icon">🌿</div>
+        <h2>Dobrodošli v Zalog Diha</h2>
+        <p>Aplikacija omogoča hitro in anonimno prijavo neprijetnih vonjav v Zalogu ter skupno spremljanje obremenjenosti območja na zemljevidu in v statistiki.</p>
+      </div>
+      <div class="intro-slide">
+        <div class="intro-icon">📍</div>
+        <h2>Prijava v 3 hitrih korakih</h2>
+        <p>Izbereš vrsto vonjave, potrdiš samodejno določeno ulico na zemljevidu in v povzetku po potrebi prilagodiš datum ali uro ter oddaš prijavo.</p>
+      </div>
+      <div class="intro-slide">
+        <div class="intro-icon">📨</div>
+        <h2>Posredovanje pristojnim inšpekcijam</h2>
+        <p>Z oddajo prijave je tvoj vnos zabeležen za avtomatsko posredovanje pristojnim inšpekcijam. Prijave se zbirajo in pošiljajo 1× tedensko.</p>
+      </div>
+    </div>
+  </div>
+  <div class="intro-footer">
+    <div class="intro-dots" id="introDots">
+      <div class="intro-dot active"></div>
+      <div class="intro-dot"></div>
+      <div class="intro-dot"></div>
+    </div>
+    <button type="button" class="intro-next-btn" id="introNext">Naprej</button>
+  </div>
+</div>
+
 <header>
   <h1>Zalog Diha</h1>
-  <span id="gpsBadge" style="font-size:12px;opacity:0.9">GPS ...</span>
+  <div class="header-right">
+    <span id="gpsBadge" class="gps-badge">GPS ...</span>
+    <button type="button" class="help-btn" id="btnHelp" title="Navodila">?</button>
+  </div>
 </header>
 
-<div class="container">
-  <!-- 1. PRIJAVA -->
+<div class="main-area">
+  <!-- 1. PRIJAVA (3 zasloni brez skrolanja) -->
   <section id="page-submit" class="page active">
-    <div class="card">
-      <label>Kaj vohaš? (izberi 1 možnost)</label>
-      <div class="grid-types" id="typeGrid">
-        <button type="button" class="type-btn" data-val="KOTO">Koto</button>
-        <button type="button" class="type-btn" data-val="PERUTNINA">Perutnina</button>
-        <button type="button" class="type-btn" data-val="KURJENJE">Kurjenje odpadkov</button>
-        <button type="button" class="type-btn" data-val="OSTALO">Ostalo</button>
-      </div>
-      <div id="customDescWrap" style="display:none;margin-top:10px;">
-        <label>Opis vonjave</label>
-        <textarea id="customDesc" placeholder="Na kratko opiši vonjavo..."></textarea>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="row-2">
-        <div>
-          <label>Datum</label>
-          <input type="date" id="obsDate">
-        </div>
-        <div>
-          <label>Ura</label>
-          <input type="time" id="obsTime">
+    <!-- KORAK 1: Vrsta vonja -->
+    <div class="wizard-step active" id="step-1">
+      <div class="step-top">
+        <h2>Kaj vohaš?</h2>
+        <span class="step-pill">1 / 3</span>
+      </div>
+      <div class="grid-types">
+        <button type="button" class="type-btn" data-val="KOTO"><span class="emoji">🏭</span><span>Koto</span></button>
+        <button type="button" class="type-btn" data-val="PERUTNINA"><span class="emoji">🐔</span><span>Perutnina</span></button>
+        <button type="button" class="type-btn" data-val="KURJENJE"><span class="emoji">🔥</span><span>Kurjenje odpadkov</span></button>
+        <button type="button" class="type-btn" data-val="OSTALO"><span class="emoji">❓</span><span>Ostalo</span></button>
+      </div>
+      <div id="customDescWrap">
+        <textarea id="customDesc" placeholder="Na kratko opiši vonjavo ..."></textarea>
+        <div class="wizard-actions">
+          <button type="button" class="btn-primary" id="btnStep1Next">Naprej</button>
         </div>
       </div>
     </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <label style="margin:0">Lokacija (premikaj žebljiček po potrebi)</label>
+    <!-- KORAK 2: Zemljevid in ulica -->
+    <div class="wizard-step" id="step-2">
+      <div class="step-top">
+        <h2>Kje si?</h2>
+        <span class="step-pill">2 / 3</span>
+      </div>
+      <div class="map-wrap">
+        <div id="pickMap"></div>
+      </div>
+      <div class="street-bar">
+        <div>
+          <div class="street-label">Najbližja ulica</div>
+          <div class="street-name" id="streetDisplay">Iščem ulico ...</div>
+        </div>
         <button type="button" class="btn-chip" id="btnGps">Osveži GPS</button>
       </div>
-      <div id="pickMap"></div>
-      <input type="text" id="locationText" value="Zalog" placeholder="Območje / ulica" style="margin-top:8px;">
+      <div class="wizard-actions">
+        <button type="button" class="btn-secondary" id="btnStep2Back">Nazaj</button>
+        <button type="button" class="btn-primary" id="btnStep2Next">Naprej</button>
+      </div>
     </div>
 
-    <button type="button" class="btn-submit" id="btnSubmit">POŠLJI PRIJAVO</button>
-    <div id="submitStatus" class="status-msg"></div>
+    <!-- KORAK 3: Povzetek in oddaja -->
+    <div class="wizard-step" id="step-3">
+      <div class="step-top">
+        <h2>Povzetek prijave</h2>
+        <span class="step-pill">3 / 3</span>
+      </div>
+      <div class="summary-card">
+        <div class="summary-row">
+          <div class="summary-k">Vrsta vonjave</div>
+          <div class="summary-v" id="sumType">—</div>
+          <div class="summary-desc" id="sumDesc"></div>
+        </div>
+        <div class="summary-row">
+          <div class="summary-k">Ulica</div>
+          <div class="summary-v" id="sumStreet">—</div>
+        </div>
+        <div class="summary-row">
+          <div class="summary-k">Datum in ura (lahko urediš)</div>
+          <div class="row-2">
+            <input type="date" id="obsDate">
+            <input type="time" id="obsTime">
+          </div>
+        </div>
+      </div>
+      <div class="wizard-actions">
+        <button type="button" class="btn-secondary" id="btnStep3Back">Nazaj</button>
+        <button type="button" class="btn-primary" id="btnSubmit">POŠLJI PRIJAVO</button>
+      </div>
+      <div id="submitStatus" class="status-msg"></div>
+      <button type="button" class="btn-secondary" id="btnNewReport" style="display:none;margin-top:10px;width:100%;">Nova prijava</button>
+    </div>
+
   </section>
 
   <!-- 2. SKUPNI PREGLED -->
-  <section id="page-overview" class="page">
+  <section id="page-overview" class="page page-scroll">
     <div class="card">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="periodChips">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;" id="periodChips">
         <button class="btn-chip active" data-days="1">Danes</button>
         <button class="btn-chip" data-days="7">7 dni</button>
         <button class="btn-chip" data-days="30">30 dni</button>
         <button class="btn-chip" data-days="0">Vse</button>
       </div>
-      <div style="display:flex;align-items:baseline;gap:8px;">
+      <div class="stat-hero">
         <span class="stat-big" id="totalCount">0</span>
         <span style="color:var(--muted);font-size:14px;">prijav v izbranem obdobju</span>
       </div>
-      <div id="typeBreakdown" style="margin-top:10px;"></div>
+      <div id="typeBreakdown" style="margin-top:6px;"></div>
     </div>
     <div class="card">
-      <label>Zemljevid koncentracije prijav</label>
+      <span class="step-label">Zemljevid prijav</span>
       <div id="overviewMap"></div>
     </div>
   </section>
 
-  <!-- 3. NAPREDNI PREGLED -->
-  <section id="page-stats" class="page">
+  <!-- 3. STATISTIKA -->
+  <section id="page-stats" class="page page-scroll">
     <div class="card">
-      <label>Prijave po dnevih v tednu</label>
+      <span class="step-label">Prijave po dnevih v tednu</span>
       <canvas id="chartDays" height="190"></canvas>
     </div>
     <div class="card">
-      <label>Prijave po urah</label>
+      <span class="step-label">Prijave po urah</span>
       <canvas id="chartHours" height="190"></canvas>
     </div>
     <div class="card">
-      <label>Razmerje po vrsti vonjav</label>
+      <span class="step-label">Razmerje po vrsti vonjav</span>
       <canvas id="chartTypes" height="200"></canvas>
     </div>
   </section>
 </div>
 
 <nav class="tab-bar">
-  <button class="active" data-tab="submit">Prijava</button>
-  <button data-tab="overview">Pregled</button>
-  <button data-tab="stats">Statistika</button>
+  <button class="active" data-tab="submit"><span class="ico">➕</span><span>Prijava</span></button>
+  <button data-tab="overview"><span class="ico">🗺️</span><span>Pregled</span></button>
+  <button data-tab="stats"><span class="ico">📊</span><span>Statistika</span></button>
 </nav>
 
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbz-VZQfezKW8t1a55pLqSCbiGU-rTMWQLiIF-voQBr-B624iWj_GSHolHX0b097_v8/exec';
   const ZALOG_CENTER = [46.0605, 14.6145];
+  const TYPE_LABELS = { KOTO: 'Koto', PERUTNINA: 'Perutnina', KURJENJE: 'Kurjenje odpadkov', OSTALO: 'Ostalo' };
 
   let selectedType = '';
   let lat = ZALOG_CENTER[0], lng = ZALOG_CENTER[1];
+  let streetName = 'Zalog';
   let allReports = [];
   let pickMap, pickMarker, overviewMap, overviewLayer;
   let chartDays, chartHours, chartTypes;
+  let geocodeTimer = null;
 
-  // Samodejno nastavi trenutni datum in uro
+  /* --- INTRO / ONBOARDING (Swipe, samo prvič) --- */
+  const introOverlay = document.getElementById('introOverlay');
+  const introTrack = document.getElementById('introTrack');
+  const introDots = document.querySelectorAll('#introDots .intro-dot');
+  const introNext = document.getElementById('introNext');
+  let introIndex = 0;
+
+  function updateIntroSlide() {
+    introTrack.style.transform = `translateX(-${introIndex * 33.3333}%)`;
+    introDots.forEach((d, i) => d.classList.toggle('active', i === introIndex));
+    introNext.textContent = introIndex === 2 ? 'Začni z uporabo' : 'Naprej';
+  }
+  function closeIntro() {
+    localStorage.setItem('zalog_intro_seen', '1');
+    introOverlay.classList.remove('show');
+  }
+  if (!localStorage.getItem('zalog_intro_seen')) {
+    introOverlay.classList.add('show');
+  }
+  document.getElementById('btnHelp').onclick = () => {
+    introIndex = 0; updateIntroSlide(); introOverlay.classList.add('show');
+  };
+  document.getElementById('introSkip').onclick = closeIntro;
+  introNext.onclick = () => {
+    if (introIndex < 2) { introIndex++; updateIntroSlide(); }
+    else closeIntro();
+  };
+
+  let touchStartX = 0;
+  const introViewport = document.getElementById('introViewport');
+  introViewport.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+  introViewport.addEventListener('touchend', e => {
+    const diff = touchStartX - e.changedTouches[0].screenX;
+    if (diff > 45 && introIndex < 2) { introIndex++; updateIntroSlide(); }
+    else if (diff < -45 && introIndex > 0) { introIndex--; updateIntroSlide(); }
+  }, { passive: true });
+
+  /* --- DATUM & URA --- */
   function setNow() {
     const now = new Date();
     document.getElementById('obsDate').value = now.toISOString().slice(0, 10);
@@ -209,28 +443,105 @@
   }
   setNow();
 
-  // Zemljevid za izbiro lokacije
-  pickMap = L.map('pickMap').setView(ZALOG_CENTER, 14);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(pickMap);
-  pickMarker = L.marker(ZALOG_CENTER, { draggable: true }).addTo(pickMap);
-  pickMarker.on('dragend', () => {
-    const p = pickMarker.getLatLng();
-    lat = p.lat; lng = p.lng;
+  /* --- WIZARD NAVIGACIJA --- */
+  function goToStep(stepNum) {
+    document.querySelectorAll('.wizard-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-' + stepNum).classList.add('active');
+    if (stepNum === 2) {
+      if (!pickMap) initPickMap();
+      setTimeout(() => pickMap.invalidateSize(), 120);
+    }
+    if (stepNum === 3) {
+      document.getElementById('sumType').textContent = TYPE_LABELS[selectedType] || selectedType;
+      const desc = document.getElementById('customDesc').value.trim();
+      const descEl = document.getElementById('sumDesc');
+      descEl.textContent = selectedType === 'OSTALO' && desc ? desc : '';
+      document.getElementById('sumStreet').textContent = streetName;
+      document.getElementById('submitStatus').className = 'status-msg';
+      document.getElementById('btnNewReport').style.display = 'none';
+      document.getElementById('btnSubmit').style.display = 'block';
+      document.getElementById('btnStep3Back').style.display = 'block';
+    }
+  }
+
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedType = btn.dataset.val;
+      if (selectedType === 'OSTALO') {
+        document.getElementById('customDescWrap').style.display = 'block';
+      } else {
+        document.getElementById('customDescWrap').style.display = 'none';
+        goToStep(2);
+      }
+    };
   });
-  pickMap.on('click', (e) => {
-    lat = e.latlng.lat; lng = e.latlng.lng;
-    pickMarker.setLatLng(e.latlng);
-  });
+  document.getElementById('btnStep1Next').onclick = () => goToStep(2);
+  document.getElementById('btnStep2Back').onclick = () => goToStep(1);
+  document.getElementById('btnStep2Next').onclick = () => goToStep(3);
+  document.getElementById('btnStep3Back').onclick = () => goToStep(2);
+  document.getElementById('btnNewReport').onclick = () => {
+    selectedType = '';
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('customDesc').value = '';
+    document.getElementById('customDescWrap').style.display = 'none';
+    setNow();
+    goToStep(1);
+  };
+
+  /* --- SAMO IME NAJBLIŽJE ULICE (brez hišne številke in koordinat) --- */
+  function scheduleReverseGeocode(newLat, newLng) {
+    clearTimeout(geocodeTimer);
+    geocodeTimer = setTimeout(() => fetchNearestStreet(newLat, newLng), 300);
+  }
+  async function fetchNearestStreet(targetLat, targetLng) {
+    const el = document.getElementById('streetDisplay');
+    el.textContent = 'Iščem ulico ...';
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(targetLat)}&lon=${encodeURIComponent(targetLng)}&zoom=18&addressdetails=1`;
+      const res = await fetch(url, { headers: { 'Accept-Language': 'sl' } });
+      const data = await res.json();
+      const addr = data.address || {};
+      const onlyStreet = addr.road || addr.pedestrian || addr.residential || addr.footway || addr.path || addr.suburb || addr.neighbourhood || addr.village || 'Zalog';
+      streetName = onlyStreet;
+      el.textContent = streetName;
+    } catch (e) {
+      streetName = 'Zalog';
+      el.textContent = streetName;
+    }
+  }
+
+  /* --- ZEMLJEVID ZA IZBIRO LOKACIJE --- */
+  function initPickMap() {
+    pickMap = L.map('pickMap').setView([lat, lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(pickMap);
+    pickMarker = L.marker([lat, lng], { draggable: true }).addTo(pickMap);
+    pickMarker.on('dragend', () => {
+      const p = pickMarker.getLatLng();
+      lat = p.lat; lng = p.lng;
+      scheduleReverseGeocode(lat, lng);
+    });
+    pickMap.on('click', (e) => {
+      lat = e.latlng.lat; lng = e.latlng.lng;
+      pickMarker.setLatLng(e.latlng);
+      scheduleReverseGeocode(lat, lng);
+    });
+    scheduleReverseGeocode(lat, lng);
+  }
 
   function locateGps() {
     const badge = document.getElementById('gpsBadge');
     if (!navigator.geolocation) { badge.textContent = 'GPS ni na voljo'; return; }
-    badge.textContent = 'GPS iskanje...';
+    badge.textContent = 'GPS ...';
     navigator.geolocation.getCurrentPosition(pos => {
       lat = pos.coords.latitude; lng = pos.coords.longitude;
-      pickMarker.setLatLng([lat, lng]);
-      pickMap.setView([lat, lng], 15);
+      if (pickMarker && pickMap) {
+        pickMarker.setLatLng([lat, lng]);
+        pickMap.setView([lat, lng], 16);
+      }
       badge.textContent = 'GPS ✓';
+      scheduleReverseGeocode(lat, lng);
     }, () => {
       badge.textContent = 'GPS ročno';
     }, { enableHighAccuracy: true, timeout: 8000 });
@@ -238,29 +549,20 @@
   locateGps();
   document.getElementById('btnGps').onclick = locateGps;
 
-  // Izbira tipa vonja
-  document.querySelectorAll('.type-btn').forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedType = btn.dataset.val;
-      document.getElementById('customDescWrap').style.display = selectedType === 'OSTALO' ? 'block' : 'none';
-    };
-  });
-
-  // Oddaja prijave
+  /* --- ODDAJA PRIJAVE (popravljen CORS / Failed to fetch) --- */
   document.getElementById('btnSubmit').onclick = async () => {
     const st = document.getElementById('submitStatus');
     st.className = 'status-msg';
-    if (!selectedType) {
-      st.textContent = 'Najprej izberi vrsto vonjave.'; st.className = 'status-msg err'; return;
-    }
+    if (!selectedType) { goToStep(1); return; }
+
     const btn = document.getElementById('btnSubmit');
-    btn.disabled = true; btn.textContent = 'Pošiljam...';
+    btn.disabled = true; btn.textContent = 'Pošiljam ...';
 
     try {
       const res = await fetch(API_URL, {
         method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'submitReport',
           form: {
@@ -270,27 +572,33 @@
             timeOfObservation: document.getElementById('obsTime').value,
             latitude: lat,
             longitude: lng,
-            locationText: document.getElementById('locationText').value.trim() || 'Zalog'
+            locationText: streetName
           }
         })
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch { throw new Error('Strežnik ni vrnil veljavnega odgovora.'); }
+
       if (data.ok) {
-        st.textContent = 'Hvala! Prijava ' + data.id + ' je oddana.';
+        st.textContent = 'Hvala! Prijava ' + (data.id || '') + ' je uspešno oddana.';
         st.className = 'status-msg ok';
-        document.getElementById('customDesc').value = '';
+        btn.style.display = 'none';
+        document.getElementById('btnStep3Back').style.display = 'none';
+        document.getElementById('btnNewReport').style.display = 'block';
         setNow();
       } else {
         throw new Error(data.error || 'Napaka pri oddaji.');
       }
     } catch (e) {
-      st.textContent = String(e.message || e); st.className = 'status-msg err';
+      st.textContent = 'Napaka: ' + String(e.message || e);
+      st.className = 'status-msg err';
     } finally {
       btn.disabled = false; btn.textContent = 'POŠLJI PRIJAVO';
     }
   };
 
-  // Preklop zavihkov
+  /* --- PREKLOP ZAVIHKOV --- */
   document.querySelectorAll('.tab-bar button').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
@@ -316,9 +624,12 @@
     try {
       const res = await fetch(API_URL, {
         method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'getPublicData' })
       });
-      const data = await res.json();
+      const text = await res.text();
+      const data = JSON.parse(text);
       allReports = data.reports || [];
       renderOverview(Number(document.querySelector('#periodChips .active').dataset.days));
       if (renderCharts) renderStats(allReports);
@@ -349,9 +660,8 @@
       buckets[key].count++;
     });
 
-    const labels = { KOTO: 'Koto', PERUTNINA: 'Perutnina', KURJENJE: 'Kurjenje odpadkov', OSTALO: 'Ostalo' };
     document.getElementById('typeBreakdown').innerHTML = Object.entries(counts)
-      .map(([k, v]) => `<div class="stat-row"><span>${labels[k] || k}</span><strong>${v}</strong></div>`).join('');
+      .map(([k, v]) => `<div class="stat-row"><span>${TYPE_LABELS[k] || k}</span><strong>${v}</strong></div>`).join('');
 
     if (overviewLayer) {
       overviewLayer.clearLayers();
@@ -395,7 +705,7 @@
     });
   }
 </script>
-  <script>
+<script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(console.error);
   }
