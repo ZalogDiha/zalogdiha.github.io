@@ -186,6 +186,14 @@
   </div>
 </header>
 
+<div id="installBanner" style="display:none;background:#e7f3ec;border-bottom:1px solid #d7e2db;padding:10px 16px;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#16241d;flex-shrink:0;">
+  <span id="installText"><strong>Namesti Zalog Diha</strong> na telefon za hitrejši dostop.</span>
+  <div style="display:flex;gap:6px;flex-shrink:0;">
+    <button type="button" id="btnInstallApp" style="background:#164f3a;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;">Namesti</button>
+    <button type="button" id="btnCloseInstall" style="background:none;border:none;color:#5a6d62;font-size:18px;font-weight:700;padding:0 4px;cursor:pointer;">×</button>
+  </div>
+</div>
+
 <div class="main-area">
   <section id="page-submit" class="page active">
     <div class="wizard-step active" id="step-1">
@@ -350,6 +358,7 @@
     document.getElementById('step-' + stepNum).classList.add('active');
     if (stepNum === 2) {
       if (!pickMap) initPickMap();
+      locateGps();
       setTimeout(() => pickMap.invalidateSize(), 120);
     }
     if (stepNum === 3) {
@@ -423,7 +432,6 @@
       scheduleReverseGeocode(lat, lng);
     }, () => { badge.textContent = 'GPS ročno'; }, { enableHighAccuracy: true, timeout: 8000 });
   }
-  locateGps();
   document.getElementById('btnGps').onclick = locateGps;
 
   /* --- ODDAJA PRIJAVE --- */
@@ -581,6 +589,43 @@
       options: { responsive: true, maintainAspectRatio: false }
     });
   }
+
+  /* --- PASICA ZA NAMESTITEV (PWA) --- */
+  let deferredPrompt = null;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const installBanner = document.getElementById('installBanner');
+  const btnInstallApp = document.getElementById('btnInstallApp');
+  const installText = document.getElementById('installText');
+
+  if (!isStandalone) {
+    installBanner.style.display = 'flex';
+    if (isIos) {
+      installText.innerHTML = '<strong>Namesti app:</strong> tapni <b>Deli</b> → <b>Dodaj na začetni zaslon</b>.';
+      btnInstallApp.style.display = 'none';
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!isStandalone) installBanner.style.display = 'flex';
+  });
+
+  btnInstallApp.onclick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBanner.style.display = 'none';
+    } else {
+      alert('Za namestitev odpri meni brskalnika (⋮) in izberi "Namesti aplikacijo" ali "Dodaj na začetni zaslon".');
+    }
+  };
+
+  document.getElementById('btnCloseInstall').onclick = () => {
+    installBanner.style.display = 'none';
+  };
 </script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
