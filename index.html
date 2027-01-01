@@ -127,7 +127,17 @@
     .resp-item strong { font-size: 14px; }
     .resp-status { font-size: 13px; color: var(--muted); }
     .resp-date { font-size: 12px; color: var(--muted); }
-    .resp-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; margin-top: 4px; }
+   .resp-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; margin-top: 4px; }
+    details.resp-period { border-top: 1px solid var(--border); padding: 8px 0; margin-top: 4px; }
+    details.resp-period:first-child { border-top: none; }
+    details.resp-period summary {
+      font-size: 13px; font-weight: 800; color: var(--primary);
+      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 0;
+    }
+    details.resp-period summary::-webkit-details-marker { display: none; }
+    details.resp-period summary::after { content: '▸'; font-size: 12px; color: var(--muted); transition: transform 0.15s ease; }
+    details.resp-period[open] summary::after { transform: rotate(90deg); }
 
     /* COMPACT HEATMAP (DNEVI x URE) */
     .hm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -421,13 +431,16 @@
   let geocodeTimer = null;
   let resetTimer = null;
 
-  /* --- TIHI ANONIMNI ŠTEVEC OBISKOV (brez osebnih podatkov / piškotkov) --- */
+  /* --- TIHI ANONIMNI ŠTEVEC OBISKOV (1× na sejo, brez osebnih podatkov / piškotkov) --- */
   try {
-    fetch(API_URL, {
-      method: 'POST', redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'registerVisit' })
-    }).catch(() => {});
+    if (!sessionStorage.getItem('zalog_visit_logged')) {
+      sessionStorage.setItem('zalog_visit_logged', '1');
+      fetch(API_URL, {
+        method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'registerVisit' })
+      }).catch(() => {});
+    }
   } catch (e) {}
 
   /* --- DELI S SOSEDI --- */
@@ -696,11 +709,12 @@
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(entry);
       });
-      [...groups.entries()].slice(0, 8).forEach(([key, group]) => {
+      [...groups.entries()].slice(0, 8).forEach(([key, group], idx) => {
         const [from, to] = key.split('|');
-        const section = document.createElement('div');
+        const section = document.createElement('details');
         section.className = 'resp-period';
-        const heading = document.createElement('h4');
+        if (idx === 0) section.open = true; // najnovejši teden ostane odprt
+        const heading = document.createElement('summary');
         heading.textContent = `${formatDateShort(from)}–${formatDateShort(to)}`;
         section.appendChild(heading);
         group.forEach(entry => {
