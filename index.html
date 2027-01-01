@@ -93,9 +93,14 @@
     .legal-note { margin-top: 10px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.4; flex-shrink: 0; }
     .legal-link { background: none; border: none; color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; padding: 0; }
 
-    .status-msg { padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; margin-top: 12px; display: none; text-align: center; }
+    .status-msg { padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; margin-top: 12px; display: none; text-align: center; overflow: hidden; }
     .status-msg.ok { display: block; background: #e6f4ea; color: #137333; border: 1px solid #b7dfbf; }
     .status-msg.err { display: block; background: #fce8e6; color: var(--danger); border: 1px solid #f5c2be; }
+
+    /* COUNTDOWN BAR */
+    .countdown-wrap { display: none; margin-top: 8px; height: 6px; width: 100%; background: #d4e8d9; border-radius: 99px; overflow: hidden; }
+    .countdown-bar { height: 100%; width: 100%; background: #137333; transform-origin: left center; }
+    .countdown-hint { display: none; margin-top: 6px; font-size: 12px; color: #137333; text-align: center; font-weight: 600; }
 
     .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; border: 1px solid var(--border); }
     .step-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 8px; display: block; }
@@ -105,6 +110,23 @@
     .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #edf2ef; font-size: 14px; }
     .stat-row:last-child { border-bottom: none; }
     .chart-box { position: relative; height: 210px; width: 100%; }
+
+    /* HEATMAP (DNEVI x URE) */
+    .hm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .hm-grid { display: grid; grid-template-columns: 36px repeat(7, minmax(34px, 1fr)); gap: 3px; min-width: 280px; }
+    .hm-head { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding-bottom: 4px; }
+    .hm-hour { font-size: 11px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; }
+    .hm-cell {
+      height: 20px; border-radius: 4px; background: #edf2ef;
+      font-size: 10px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hm-cell.lvl-1 { background: #c6e4d2; color: #163d2c; }
+    .hm-cell.lvl-2 { background: #7fc49f; color: #0f2b1f; }
+    .hm-cell.lvl-3 { background: #247452; color: #fff; }
+    .hm-cell.lvl-4 { background: #103a2a; color: #fff; }
+    .hm-legend { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+    .hm-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 
     .tab-bar { height: 66px; flex-shrink: 0; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.04); }
     .tab-bar button { flex: 1; border: none; background: none; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
@@ -320,7 +342,9 @@
         Z oddajo prijave potrjujete, da ste seznanjeni s <button type="button" class="legal-link" id="btnLegalLink">zasebnostjo, piškotki in pogoji uporabe</button>.
       </div>
       <div id="submitStatus" class="status-msg"></div>
-      <button type="button" class="btn-secondary" id="btnNewReport" style="display:none;margin-top:10px;width:100%;">Nova prijava</button>
+      <div id="countdownWrap" class="countdown-wrap"><div id="countdownBar" class="countdown-bar"></div></div>
+      <div id="countdownHint" class="countdown-hint">Vrnitev na začetek čez nekaj sekund …</div>
+      <button type="button" class="btn-secondary" id="btnNewReport" style="display:none;margin-top:10px;width:100%;">Nova prijava takoj</button>
     </div>
   </section>
 
@@ -347,12 +371,17 @@
   <section id="page-stats" class="page page-scroll">
     <div id="statsEmpty" class="card" style="display:none;text-align:center;color:var(--muted);">Ni še dovolj prijav za prikaz grafov.</div>
     <div class="card">
-      <span class="step-label">Prijave po dnevih v tednu</span>
-      <div class="chart-box"><canvas id="chartDays"></canvas></div>
-    </div>
-    <div class="card">
-      <span class="step-label">Prijave po urah</span>
-      <div class="chart-box"><canvas id="chartHours"></canvas></div>
+      <span class="step-label">Kdaj je največ prijav (dnevi × ure)</span>
+      <div class="hm-scroll"><div id="heatmapGrid" class="hm-grid"></div></div>
+      <div class="hm-legend">
+        <span>Manj</span>
+        <span class="hm-swatch" style="background:#edf2ef"></span>
+        <span class="hm-swatch" style="background:#c6e4d2"></span>
+        <span class="hm-swatch" style="background:#7fc49f"></span>
+        <span class="hm-swatch" style="background:#247452"></span>
+        <span class="hm-swatch" style="background:#103a2a"></span>
+        <span>Več</span>
+      </div>
     </div>
     <div class="card">
       <span class="step-label">Razmerje po vrsti vonjav</span>
@@ -380,8 +409,9 @@
   let streetName = 'Zalog';
   let allReports = [];
   let pickMap, pickMarker, overviewMap, overviewLayer;
-  let chartDays, chartHours, chartTypes;
+  let chartTypes;
   let geocodeTimer = null;
+  let resetTimer = null;
 
   /* --- LEGAL MODAL --- */
   const legalModal = document.getElementById('legalModal');
@@ -435,6 +465,26 @@
   }
   setNow();
 
+  function cancelCountdown() {
+    clearTimeout(resetTimer);
+    resetTimer = null;
+    document.getElementById('countdownWrap').style.display = 'none';
+    document.getElementById('countdownHint').style.display = 'none';
+    const bar = document.getElementById('countdownBar');
+    bar.style.transition = 'none';
+    bar.style.transform = 'scaleX(1)';
+  }
+
+  function resetToStart() {
+    cancelCountdown();
+    selectedType = '';
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('customDesc').value = '';
+    document.getElementById('customDescWrap').style.display = 'none';
+    setNow();
+    goToStep(1);
+  }
+
   /* --- WIZARD --- */
   function goToStep(stepNum) {
     document.querySelectorAll('.wizard-step').forEach(s => s.classList.remove('active'));
@@ -445,6 +495,7 @@
       setTimeout(() => pickMap.invalidateSize(), 120);
     }
     if (stepNum === 3) {
+      cancelCountdown();
       document.getElementById('sumType').textContent = TYPE_LABELS[selectedType] || selectedType;
       const desc = document.getElementById('customDesc').value.trim();
       document.getElementById('sumDesc').textContent = selectedType === 'OSTALO' && desc ? desc : '';
@@ -468,13 +519,7 @@
   document.getElementById('btnStep2Back').onclick = () => goToStep(1);
   document.getElementById('btnStep2Next').onclick = () => goToStep(3);
   document.getElementById('btnStep3Back').onclick = () => goToStep(2);
-  document.getElementById('btnNewReport').onclick = () => {
-    selectedType = '';
-    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('customDesc').value = '';
-    document.getElementById('customDescWrap').style.display = 'none';
-    setNow(); goToStep(1);
-  };
+  document.getElementById('btnNewReport').onclick = resetToStart;
 
   /* --- SAMO IME NAJBLIŽJE ULICE --- */
   function scheduleReverseGeocode(newLat, newLng) {
@@ -546,7 +591,19 @@
         btn.style.display = 'none';
         document.getElementById('btnStep3Back').style.display = 'none';
         document.getElementById('btnNewReport').style.display = 'block';
-        setNow();
+
+        // 5-sekundna odštevalna črta -> samodejni povratek na 1. korak
+        const cWrap = document.getElementById('countdownWrap');
+        const cBar = document.getElementById('countdownBar');
+        const cHint = document.getElementById('countdownHint');
+        cWrap.style.display = 'block';
+        cHint.style.display = 'block';
+        cBar.style.transition = 'none';
+        cBar.style.transform = 'scaleX(1)';
+        void cBar.offsetWidth;
+        cBar.style.transition = 'transform 5s linear';
+        cBar.style.transform = 'scaleX(0)';
+        resetTimer = setTimeout(resetToStart, 5000);
       } else throw new Error(data.error || 'Napaka pri oddaji.');
     } catch (e) {
       st.textContent = 'Napaka: ' + String(e.message || e);
@@ -602,9 +659,18 @@
 
   function normDate(v) {
     const s = String(v || '');
-    const m = s.match(/(\d{4}-\d{2}-\d{2})/);
-    return m ? m[1] : s.slice(0, 10);
+    const iso = s.match(/(\d{4}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      const y = parsed.getFullYear();
+      const m = String(parsed.getMonth() + 1).padStart(2, '0');
+      const d = String(parsed.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    return '';
   }
+
   function normHour(v) {
     const s = String(v || '');
     const m = s.match(/(\d{1,2}):\d{2}/);
@@ -613,7 +679,10 @@
 
   function renderOverview(days) {
     const cutoff = days > 0 ? new Date(Date.now() - days * 86400000).toISOString().slice(0, 10) : '0000-01-01';
-    const filtered = allReports.filter(r => normDate(r.dateOfObservation) >= cutoff);
+    const filtered = allReports.filter(r => {
+      const d = normDate(r.dateOfObservation);
+      return d && d >= cutoff;
+    });
     document.getElementById('totalCount').textContent = filtered.length;
     const counts = {}, buckets = {};
     filtered.forEach(r => {
@@ -636,34 +705,47 @@
 
   function renderStats(reports) {
     const emptyEl = document.getElementById('statsEmpty');
-    if (!reports.length) { emptyEl.style.display = 'block'; } else { emptyEl.style.display = 'none'; }
+    emptyEl.style.display = reports.length ? 'none' : 'block';
 
-    const days = Array(7).fill(0), hours = Array(24).fill(0), types = {};
+    // Matrika 24 ur × 7 dni (0 = Pon, ..., 6 = Ned)
+    const matrix = Array.from({ length: 24 }, () => Array(7).fill(0));
+    const types = {};
+    let maxCell = 0;
+
     reports.forEach(r => {
       const h = normHour(r.timeOfObservation);
-      if (h >= 0 && h < 24) hours[h]++;
       const ds = normDate(r.dateOfObservation);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(ds)) {
+      if (h >= 0 && h < 24 && ds) {
         const d = new Date(ds + 'T12:00:00Z');
-        if (!isNaN(d.getTime())) days[(d.getUTCDay() + 6) % 7]++;
+        if (!isNaN(d.getTime())) {
+          const dayIdx = (d.getUTCDay() + 6) % 7;
+          matrix[h][dayIdx]++;
+          if (matrix[h][dayIdx] > maxCell) maxCell = matrix[h][dayIdx];
+        }
       }
       const lbl = TYPE_LABELS[r.odourType] || r.odourType || 'Ostalo';
       types[lbl] = (types[lbl] || 0) + 1;
     });
 
-    if (chartDays) chartDays.destroy();
-    chartDays = new Chart(document.getElementById('chartDays'), {
-      type: 'bar',
-      data: { labels: ['Pon', 'Tor', 'Sre', 'Čet', 'Pet', 'Sob', 'Ned'], datasets: [{ data: days, backgroundColor: '#247452' }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-    });
-
-    if (chartHours) chartHours.destroy();
-    chartHours = new Chart(document.getElementById('chartHours'), {
-      type: 'line',
-      data: { labels: hours.map((_, i) => String(i).padStart(2, '0')), datasets: [{ data: hours, borderColor: '#164f3a', fill: true, backgroundColor: 'rgba(36,116,82,0.15)', tension: 0.25 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-    });
+    // Izris toplotnega zemljevida
+    const dayLabels = ['Pon', 'Tor', 'Sre', 'Čet', 'Pet', 'Sob', 'Ned'];
+    let html = '<div></div>' + dayLabels.map(d => `<div class="hm-head">${d}</div>`).join('');
+    for (let h = 0; h < 24; h++) {
+      html += `<div class="hm-hour">${String(h).padStart(2, '0')}h</div>`;
+      for (let d = 0; d < 7; d++) {
+        const val = matrix[h][d];
+        let cls = 'hm-cell';
+        if (val > 0 && maxCell > 0) {
+          const ratio = val / maxCell;
+          if (ratio <= 0.25) cls += ' lvl-1';
+          else if (ratio <= 0.5) cls += ' lvl-2';
+          else if (ratio <= 0.75) cls += ' lvl-3';
+          else cls += ' lvl-4';
+        }
+        html += `<div class="${cls}" title="${dayLabels[d]} ${String(h).padStart(2, '0')}:00 — ${val} prijav">${val || ''}</div>`;
+      }
+    }
+    document.getElementById('heatmapGrid').innerHTML = html;
 
     if (chartTypes) chartTypes.destroy();
     chartTypes = new Chart(document.getElementById('chartTypes'), {
