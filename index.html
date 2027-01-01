@@ -204,6 +204,13 @@
     .modal-body li { margin-bottom: 4px; }
     .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); flex-shrink: 0; }
     .modal-foot .btn-primary { width: 100%; padding: 12px; }
+      .resp-period { margin-top: 14px; }
+    .resp-period h4 { font-size: 13px; color: var(--primary); margin: 8px 0; }
+    .resp-item { border-top: 1px solid var(--border); padding: 10px 0; display: grid; gap: 4px; }
+    .resp-item strong { font-size: 14px; }
+    .resp-status { font-size: 13px; color: var(--muted); }
+    .resp-date { font-size: 12px; color: var(--muted); }
+    .resp-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -407,8 +414,8 @@
 
     <div class="card" id="statusSummaryCard">
       <span class="step-label">Tedensko poročanje in odzivi institucij</span>
-      <div id="lastWeeklyText" style="font-size:14px;color:var(--text);">Poročila se zbirajo in pošiljajo vsak ponedeljek ob 8:00.</div>
-      <div id="responsesList"></div>
+      <div id="lastWeeklyText" style="font-size:14px;color:var(--text);">Tedenska poročila se pošiljajo vsak ponedeljek ob 8:00.</div>
+      <div id="responsesList" aria-live="polite"></div>
     </div>
 
     <button type="button" class="btn-share" id="btnShareApp">📤 Deli Zalog Diha s sosedi</button>
@@ -428,7 +435,7 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbwCNCBvWekF4F0YYgO_ovwUZH3vU0RUBO8eqIygSaBnL6KGEs-1vUVLexs8HPjnSJHO/exec';
   const ZALOG_CENTER = [46.0605, 14.6145];
-  const TYPE_LABELS = { KOTO: 'Koto', PERUTNINA: 'Perutnina', KURJENJE: 'Kurjenje odpadkov', OSTALO: 'Ostalo', NEZNANO: 'Ostalo', INDUSTRIJSKA: 'Industrijska' };
+  const TYPE_LABELS = { KOTO: 'Koto', PERUTNINA: 'Perutnina', KURJENJE: 'Kurjenje odpadkov', OSTALO: 'Ostalo' };
 
   let selectedType = '';
   let lat = ZALOG_CENTER[0], lng = ZALOG_CENTER[1];
@@ -510,7 +517,8 @@
   /* --- DATUM & URA --- */
   function setNow() {
     const now = new Date();
-    document.getElementById('obsDate').value = now.toISOString().slice(0, 10);
+    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+    document.getElementById('obsDate').value = `${y}-${m}-${d}`;
     document.getElementById('obsTime').value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   }
   setNow();
@@ -721,19 +729,59 @@
       const data = JSON.parse(await res.text());
       if (!data || !data.ok) return;
       const lwEl = document.getElementById('lastWeeklyText');
-      if (data.lastWeekly && data.lastWeekly.at) {
-        const dt = new Date(data.lastWeekly.at).toLocaleDateString('sl-SI');
-        lwEl.innerHTML = `Zadnje tedensko poročilo je bilo poslano <strong>${dt}</strong> (${data.lastWeekly.count || 0} prijav).`;
-      }
       const list = document.getElementById('responsesList');
-      if (Array.isArray(data.responses) && data.responses.length) {
-        list.innerHTML = data.responses.slice(0, 5).map(r =>
-          `<div class="resp-item"><strong>${r.institution || 'Institucija'}</strong> (${r.date || ''}):<br>${r.text}</div>`
-        ).join('');
-      } else {
-        list.innerHTML = '';
+      list.replaceChildren();
+      const entries = Array.isArray(data.weekly) ? data.weekly : [];
+      if (!entries.length) {
+        lwEl.textContent = 'Podatki o pošiljanju in odgovorih bodo prikazani po prvem evidentiranem tedenskem poročilu.';
+        return;
       }
+      const latest = entries[0];
+      lwEl.textContent = `Zadnje evidentirano obdobje: ${formatDateShort(latest.periodStart)}–${formatDateShort(latest.periodEnd)}.`;
+      const groups = new Map();
+      entries.forEach(entry => {
+        const key = entry.periodStart + '|' + entry.periodEnd;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(entry);
+      });
+      [...groups.entries()].slice(0, 8).forEach(([key, group]) => {
+        const [from, to] = key.split('|');
+        const section = document.createElement('div');
+        section.className = 'resp-period';
+        const heading = document.createElement('h4');
+        heading.textContent = `${formatDateShort(from)}–${formatDateShort(to)}`;
+        section.appendChild(heading);
+        group.forEach(entry => {
+          const item = document.createElement('div');
+          item.className = 'resp-item';
+          const title = document.createElement('strong');
+          title.textContent = entry.institution;
+          const status = document.createElement('span');
+          status.className = 'resp-status';
+          status.textContent = entry.status === 'Odgovor prejet' ? 'Odgovor prejet' : 'Poslano – odgovor še ni prejet';
+          item.append(title, status);
+          if (entry.responseDate) {
+            const date = document.createElement('div');
+            date.className = 'resp-date';
+            date.textContent = 'Datum odgovora: ' + formatDateShort(entry.responseDate);
+            item.appendChild(date);
+          }
+          if (entry.responseText) {
+            const content = document.createElement('p');
+            content.className = 'resp-text';
+            content.textContent = entry.responseText;
+            item.appendChild(content);
+          }
+          section.appendChild(item);
+        });
+        list.appendChild(section);
+      });
     } catch (e) { console.error(e); }
+  }
+
+  function formatDateShort(value) {
+    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return match ? `${match[3]}.${match[2]}.${match[1]}` : String(value || '');
   }
 
   document.querySelectorAll('#periodChips .btn-chip').forEach(chip => {
