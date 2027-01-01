@@ -48,6 +48,15 @@
     .page.active { display: flex; }
     .page-scroll { overflow-y: auto; padding: 14px 16px 24px; }
 
+    /* LOADING STATUS */
+    .loading-pill {
+      display: none; align-items: center; justify-content: center; gap: 8px;
+      background: var(--primary-soft); color: var(--primary);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      margin-bottom: 12px; border: 1px solid var(--border);
+    }
+    .loading-pill.show { display: flex; }
+
     /* WIZARD */
     .wizard-step { display: none; flex: 1; min-height: 0; flex-direction: column; padding: 14px 16px; max-width: 600px; width: 100%; margin: 0 auto; }
     .wizard-step.active { display: flex; }
@@ -70,7 +79,8 @@
 
     .map-wrap { flex: 1; min-height: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); position: relative; }
     #pickMap { width: 100%; height: 100%; }
-    .street-bar { margin-top: 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+    .gps-hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; font-weight: 600; flex-shrink: 0; }
+    .street-bar { margin-top: 8px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
     .street-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
     .street-name { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 2px; }
 
@@ -89,6 +99,7 @@
     .btn-secondary { padding: 15px 18px; border: 1px solid var(--border); border-radius: 14px; background: #fff; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer; }
     .btn-chip { padding: 7px 12px; border-radius: 99px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .btn-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-share { width: 100%; padding: 12px; border: 1px solid var(--primary); border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px; }
 
     .legal-note { margin-top: 10px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.4; flex-shrink: 0; }
     .legal-link { background: none; border: none; color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; padding: 0; }
@@ -110,14 +121,15 @@
     .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #edf2ef; font-size: 14px; }
     .stat-row:last-child { border-bottom: none; }
     .chart-box { position: relative; height: 210px; width: 100%; }
+    .resp-item { padding: 10px; border-radius: 10px; background: #f7faf8; border: 1px solid var(--border); margin-top: 8px; font-size: 13px; line-height: 1.45; }
 
-    /* HEATMAP (DNEVI x URE) */
+    /* COMPACT HEATMAP (DNEVI x URE) */
     .hm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .hm-grid { display: grid; grid-template-columns: 36px repeat(7, minmax(34px, 1fr)); gap: 3px; min-width: 280px; }
-    .hm-head { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding-bottom: 4px; }
-    .hm-hour { font-size: 11px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; }
+    .hm-grid { display: grid; grid-template-columns: 32px repeat(7, minmax(32px, 1fr)); gap: 2px; min-width: 268px; }
+    .hm-head { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding-bottom: 3px; }
+    .hm-hour { font-size: 10px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; }
     .hm-cell {
-      height: 20px; border-radius: 4px; background: #edf2ef;
+      height: 18px; border-radius: 3px; background: #edf2ef;
       font-size: 10px; font-weight: 700; color: var(--text);
       display: flex; align-items: center; justify-content: center;
     }
@@ -301,6 +313,7 @@
     <div class="wizard-step" id="step-2">
       <div class="step-top"><h2>Kje si?</h2><span class="step-pill">2 / 3</span></div>
       <div class="map-wrap"><div id="pickMap"></div></div>
+      <div class="gps-hint" id="gpsHint">Povleci marker ali tapni na zemljevid za natančno lokacijo.</div>
       <div class="street-bar">
         <div>
           <div class="street-label">Najbližja ulica</div>
@@ -349,6 +362,7 @@
   </section>
 
   <section id="page-overview" class="page page-scroll">
+    <div id="overviewLoading" class="loading-pill">Nalagam podatke …</div>
     <div class="card">
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;" id="periodChips">
         <button class="btn-chip active" data-days="1">Danes</button>
@@ -369,7 +383,9 @@
   </section>
 
   <section id="page-stats" class="page page-scroll">
+    <div id="statsLoading" class="loading-pill">Nalagam statistiko …</div>
     <div id="statsEmpty" class="card" style="display:none;text-align:center;color:var(--muted);">Ni še dovolj prijav za prikaz grafov.</div>
+
     <div class="card">
       <span class="step-label">Kdaj je največ prijav (dnevi × ure)</span>
       <div class="hm-scroll"><div id="heatmapGrid" class="hm-grid"></div></div>
@@ -383,10 +399,20 @@
         <span>Več</span>
       </div>
     </div>
+
     <div class="card">
       <span class="step-label">Razmerje po vrsti vonjav</span>
       <div class="chart-box"><canvas id="chartTypes"></canvas></div>
     </div>
+
+    <div class="card" id="statusSummaryCard">
+      <span class="step-label">Tedensko poročanje in odzivi institucij</span>
+      <div id="lastWeeklyText" style="font-size:14px;color:var(--text);">Poročila se zbirajo in pošiljajo vsak ponedeljek ob 8:00.</div>
+      <div id="responsesList"></div>
+    </div>
+
+    <button type="button" class="btn-share" id="btnShareApp">📤 Deli Zalog Diha s sosedi</button>
+
     <div class="legal-note" style="padding-bottom:8px;">
       <button type="button" class="legal-link" id="btnLegalStats">Zasebnost, piškotki in pogoji uporabe</button>
     </div>
@@ -412,6 +438,30 @@
   let chartTypes;
   let geocodeTimer = null;
   let resetTimer = null;
+
+  /* --- TIHI ANONIMNI ŠTEVEC OBISKOV (brez osebnih podatkov / piškotkov) --- */
+  try {
+    fetch(API_URL, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'registerVisit' })
+    }).catch(() => {});
+  } catch (e) {}
+
+  /* --- DELI S SOSEDI --- */
+  document.getElementById('btnShareApp').onclick = async () => {
+    const shareData = {
+      title: 'Zalog Diha',
+      text: 'Anonimna prijava neprijetnih vonjav v Zalogu — pomagajmo zbirati podatke za pristojne inšpekcije.',
+      url: window.location.origin + window.location.pathname
+    };
+    if (navigator.share) {
+      try { await navigator.share(shareData); } catch (e) {}
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(shareData.url);
+      alert('Povezava je kopirana v odložišče: ' + shareData.url);
+    }
+  };
 
   /* --- LEGAL MODAL --- */
   const legalModal = document.getElementById('legalModal');
@@ -551,14 +601,23 @@
   }
   function locateGps() {
     const badge = document.getElementById('gpsBadge');
-    if (!navigator.geolocation) { badge.textContent = 'GPS ni na voljo'; return; }
+    const hint = document.getElementById('gpsHint');
+    if (!navigator.geolocation) {
+      badge.textContent = 'GPS ni na voljo';
+      hint.textContent = 'GPS ni na voljo — povleci marker ali tapni na zemljevid.';
+      return;
+    }
     badge.textContent = 'GPS ...';
     navigator.geolocation.getCurrentPosition(pos => {
       lat = pos.coords.latitude; lng = pos.coords.longitude;
       if (pickMarker && pickMap) { pickMarker.setLatLng([lat, lng]); pickMap.setView([lat, lng], 16); }
       badge.textContent = 'GPS ✓';
+      hint.textContent = 'Povleci marker ali tapni na zemljevid za natančno lokacijo.';
       scheduleReverseGeocode(lat, lng);
-    }, () => { badge.textContent = 'GPS ročno'; }, { enableHighAccuracy: true, timeout: 8000 });
+    }, () => {
+      badge.textContent = 'GPS ročno';
+      hint.textContent = 'GPS ni uspel — povleci marker ali tapni na zemljevid.';
+    }, { enableHighAccuracy: true, timeout: 8000 });
   }
   document.getElementById('btnGps').onclick = locateGps;
 
@@ -592,7 +651,6 @@
         document.getElementById('btnStep3Back').style.display = 'none';
         document.getElementById('btnNewReport').style.display = 'block';
 
-        // 5-sekundna odštevalna črta -> samodejni povratek na 1. korak
         const cWrap = document.getElementById('countdownWrap');
         const cBar = document.getElementById('countdownBar');
         const cHint = document.getElementById('countdownHint');
@@ -631,11 +689,14 @@
         loadReports(false);
       } else if (tab === 'stats') {
         loadReports(true);
+        loadStatusSummary();
       }
     };
   });
 
   async function loadReports(renderCharts) {
+    const loader = renderCharts ? document.getElementById('statsLoading') : document.getElementById('overviewLoading');
+    loader.classList.add('show');
     try {
       const res = await fetch(API_URL, {
         method: 'POST', redirect: 'follow',
@@ -646,6 +707,32 @@
       allReports = Array.isArray(data.reports) ? data.reports : [];
       renderOverview(Number(document.querySelector('#periodChips .active').dataset.days));
       if (renderCharts) setTimeout(() => renderStats(allReports), 80);
+    } catch (e) { console.error(e); }
+    finally { loader.classList.remove('show'); }
+  }
+
+  async function loadStatusSummary() {
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getStatusSummary' })
+      });
+      const data = JSON.parse(await res.text());
+      if (!data || !data.ok) return;
+      const lwEl = document.getElementById('lastWeeklyText');
+      if (data.lastWeekly && data.lastWeekly.at) {
+        const dt = new Date(data.lastWeekly.at).toLocaleDateString('sl-SI');
+        lwEl.innerHTML = `Zadnje tedensko poročilo je bilo poslano <strong>${dt}</strong> (${data.lastWeekly.count || 0} prijav).`;
+      }
+      const list = document.getElementById('responsesList');
+      if (Array.isArray(data.responses) && data.responses.length) {
+        list.innerHTML = data.responses.slice(0, 5).map(r =>
+          `<div class="resp-item"><strong>${r.institution || 'Institucija'}</strong> (${r.date || ''}):<br>${r.text}</div>`
+        ).join('');
+      } else {
+        list.innerHTML = '';
+      }
     } catch (e) { console.error(e); }
   }
 
@@ -688,8 +775,10 @@
     filtered.forEach(r => {
       counts[r.odourType] = (counts[r.odourType] || 0) + 1;
       const key = r.latitude + ',' + r.longitude;
-      if (!buckets[key]) buckets[key] = { lat: Number(r.latitude), lng: Number(r.longitude), count: 0 };
+      if (!buckets[key]) buckets[key] = { lat: Number(r.latitude), lng: Number(r.longitude), count: 0, types: {} };
       buckets[key].count++;
+      const tLbl = TYPE_LABELS[r.odourType] || r.odourType || 'Ostalo';
+      buckets[key].types[tLbl] = (buckets[key].types[tLbl] || 0) + 1;
     });
     document.getElementById('typeBreakdown').innerHTML = Object.entries(counts)
       .map(([k, v]) => `<div class="stat-row"><span>${TYPE_LABELS[k] || k}</span><strong>${v}</strong></div>`).join('');
@@ -697,8 +786,9 @@
       overviewLayer.clearLayers();
       Object.values(buckets).forEach(b => {
         if (!Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
+        const topType = Object.entries(b.types).sort((a, c) => c[1] - a[1])[0]?.[0] || '';
         L.circleMarker([b.lat, b.lng], { radius: Math.min(28, 7 + b.count * 3), color: '#164f3a', fillColor: '#247452', fillOpacity: 0.45 })
-          .bindPopup(`<strong>${b.count}</strong> prijav na tem območju`).addTo(overviewLayer);
+          .bindPopup(`<strong>${b.count}</strong> prijav na tem območju${topType ? '<br>Največ: ' + topType : ''}`).addTo(overviewLayer);
       });
     }
   }
@@ -707,7 +797,6 @@
     const emptyEl = document.getElementById('statsEmpty');
     emptyEl.style.display = reports.length ? 'none' : 'block';
 
-    // Matrika 24 ur × 7 dni (0 = Pon, ..., 6 = Ned)
     const matrix = Array.from({ length: 24 }, () => Array(7).fill(0));
     const types = {};
     let maxCell = 0;
@@ -727,7 +816,6 @@
       types[lbl] = (types[lbl] || 0) + 1;
     });
 
-    // Izris toplotnega zemljevida
     const dayLabels = ['Pon', 'Tor', 'Sre', 'Čet', 'Pet', 'Sob', 'Ned'];
     let html = '<div></div>' + dayLabels.map(d => `<div class="hm-head">${d}</div>`).join('');
     for (let h = 0; h < 24; h++) {
