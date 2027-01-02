@@ -101,6 +101,9 @@
     .btn-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-share { width: 100%; padding: 12px; border: 1px solid var(--primary); border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px; }
 
+    .action-pair { display: flex; gap: 10px; margin: 14px 0 8px; }
+    .action-pair .btn-share { margin-bottom: 0; padding: 11px 10px; font-size: 13px; }
+
     .legal-note { margin-top: 10px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.4; flex-shrink: 0; }
     .legal-link { background: none; border: none; color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; padding: 0; }
 
@@ -170,7 +173,7 @@
     .intro-item .ico { font-size: 20px; width: 28px; text-align: center; color: var(--primary-light); flex-shrink: 0; }
     .intro-next-btn { width: 100%; padding: 15px; border: none; border-radius: 14px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
 
-    /* LEGAL MODAL */
+    /* LEGAL & SUGGESTION MODALS */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(22, 36, 29, 0.55);
       z-index: 10000; display: none; align-items: center; justify-content: center; padding: 16px;
@@ -292,6 +295,27 @@
   </div>
 </div>
 
+<!-- MODAL ZA PREDLOG -->
+<div class="modal-backdrop" id="suggestModal" role="dialog" aria-modal="true" aria-labelledby="suggestTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="suggestTitle">Podaj predlog za izboljšavo</h3>
+      <button type="button" class="modal-close" id="btnCloseSuggest" aria-label="Zapri">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">
+        Kaj bi želel/a dodati ali izboljšati v aplikaciji Zalog Diha? Oddaja je popolnoma anonimna.
+      </p>
+      <textarea id="suggestText" placeholder="Npr. dodaj možnost fotografije, obvestilo ob večjem številu prijav ..." style="height:110px;"></textarea>
+      <div id="suggestStatus" class="status-msg"></div>
+    </div>
+    <div class="modal-foot" style="display:flex;gap:8px;">
+      <button type="button" class="btn-secondary" id="btnCancelSuggest">Prekliči</button>
+      <button type="button" class="btn-primary" id="btnSendSuggest">Pošlji predlog</button>
+    </div>
+  </div>
+</div>
+
 <header>
   <h1>Zalog Diha</h1>
   <div class="header-right">
@@ -395,6 +419,11 @@
       <span class="step-label">Zemljevid prijav</span>
       <div id="overviewMap"></div>
     </div>
+
+    <div class="action-pair">
+      <button type="button" class="btn-share js-share-app">📤 Deli s sosedi</button>
+      <button type="button" class="btn-share js-open-suggest" style="background:#fff;">💡 Podaj predlog</button>
+    </div>
   </section>
 
   <section id="page-stats" class="page page-scroll">
@@ -426,7 +455,10 @@
       <div id="responsesList" aria-live="polite"></div>
     </div>
 
-    <button type="button" class="btn-share" id="btnShareApp">📤 Deli Zalog Diha s sosedi</button>
+    <div class="action-pair">
+      <button type="button" class="btn-share js-share-app">📤 Deli s sosedi</button>
+      <button type="button" class="btn-share js-open-suggest" style="background:#fff;">💡 Podaj predlog</button>
+    </div>
 
     <div class="legal-note" style="padding-bottom:8px;">
       <button type="button" class="legal-link" id="btnLegalStats">Zasebnost, piškotki in pogoji uporabe</button>
@@ -467,7 +499,7 @@
   } catch (e) {}
 
   /* --- DELI S SOSEDI --- */
-  document.getElementById('btnShareApp').onclick = async () => {
+  async function shareApp() {
     const shareData = {
       title: 'Zalog Diha',
       text: 'Anonimna prijava neprijetnih vonjav v Zalogu — pomagajmo zbirati podatke za pristojne inšpekcije.',
@@ -478,6 +510,57 @@
     } else if (navigator.clipboard) {
       await navigator.clipboard.writeText(shareData.url);
       alert('Povezava je kopirana v odložišče: ' + shareData.url);
+    }
+  }
+  document.querySelectorAll('.js-share-app').forEach(btn => { btn.onclick = shareApp; });
+
+  /* --- PODAJ PREDLOG --- */
+  const suggestModal = document.getElementById('suggestModal');
+  const suggestText = document.getElementById('suggestText');
+  const suggestStatus = document.getElementById('suggestStatus');
+
+  function openSuggest() {
+    suggestStatus.className = 'status-msg';
+    suggestText.value = '';
+    suggestModal.classList.add('show');
+  }
+  function closeSuggest() {
+    suggestModal.classList.remove('show');
+  }
+  document.querySelectorAll('.js-open-suggest').forEach(btn => { btn.onclick = openSuggest; });
+  document.getElementById('btnCloseSuggest').onclick = closeSuggest;
+  document.getElementById('btnCancelSuggest').onclick = closeSuggest;
+  suggestModal.addEventListener('click', (e) => { if (e.target === suggestModal) closeSuggest(); });
+
+  document.getElementById('btnSendSuggest').onclick = async () => {
+    const val = suggestText.value.trim();
+    if (val.length < 3) {
+      suggestStatus.textContent = 'Napiši vsaj nekaj besed.';
+      suggestStatus.className = 'status-msg err';
+      return;
+    }
+    const btn = document.getElementById('btnSendSuggest');
+    btn.disabled = true; btn.textContent = 'Pošiljam ...';
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'submitSuggestion', text: val })
+      });
+      const data = JSON.parse(await res.text());
+      if (data.ok) {
+        suggestStatus.textContent = 'Hvala za predlog! Shranjen je za pregled.';
+        suggestStatus.className = 'status-msg ok';
+        suggestText.value = '';
+        setTimeout(closeSuggest, 1800);
+      } else {
+        throw new Error(data.error || 'Napaka pri pošiljanju.');
+      }
+    } catch (e) {
+      suggestStatus.textContent = 'Napaka: ' + String(e.message || e);
+      suggestStatus.className = 'status-msg err';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Pošlji predlog';
     }
   };
 
