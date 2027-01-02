@@ -811,8 +811,15 @@ function localDateISO(offsetDays = 0) {
       Object.values(buckets).forEach(b => {
         if (!Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
         const topType = Object.entries(b.types).sort((a, c) => c[1] - a[1])[0]?.[0] || '';
-        L.circleMarker([b.lat, b.lng], { radius: Math.min(28, 7 + b.count * 3), color: '#164f3a', fillColor: '#247452', fillOpacity: 0.45 })
-          .bindPopup(`<strong>${b.count}</strong> prijav na tem območju${topType ? '<br>Največ: ' + topType : ''}`).addTo(overviewLayer);
+        L.circle([b.lat, b.lng], {
+          radius: 100, // polmer v metrih (100 m polmer = 200 m premer; za 100 m premer vpiši 50)
+          color: '#164f3a',
+          weight: 1.5,
+          fillColor: '#247452',
+          fillOpacity: Math.min(0.65, 0.25 + b.count * 0.08)
+        })
+          .bindPopup(`<strong>${b.count}</strong> prijav na tem območju${topType ? '<br>Največ: ' + topType : ''}`)
+          .addTo(overviewLayer);
       });
     }
   }
