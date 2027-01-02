@@ -121,23 +121,8 @@
     .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #edf2ef; font-size: 14px; }
     .stat-row:last-child { border-bottom: none; }
     .chart-box { position: relative; height: 210px; width: 100%; }
-    .resp-period { margin-top: 14px; }
-    .resp-period h4 { font-size: 13px; color: var(--primary); margin: 8px 0; }
-    .resp-item { border-top: 1px solid var(--border); padding: 10px 0; display: grid; gap: 4px; }
-    .resp-item strong { font-size: 14px; }
     .resp-status { font-size: 13px; color: var(--muted); }
-    .resp-date { font-size: 12px; color: var(--muted); }
-   .resp-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; margin-top: 4px; }
-    details.resp-period { border-top: 1px solid var(--border); padding: 8px 0; margin-top: 4px; }
-    details.resp-period:first-child { border-top: none; }
-    details.resp-period summary {
-      font-size: 13px; font-weight: 800; color: var(--primary);
-      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
-      padding: 4px 0;
-    }
-    details.resp-period summary::-webkit-details-marker { display: none; }
-    details.resp-period summary::after { content: '▸'; font-size: 12px; color: var(--muted); transition: transform 0.15s ease; }
-    details.resp-period[open] summary::after { transform: rotate(90deg); }
+    .resp-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; margin-top: 4px; }
 
     /* COMPACT HEATMAP (DNEVI x URE) */
     .hm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -209,6 +194,44 @@
     .modal-body li { margin-bottom: 4px; }
     .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); flex-shrink: 0; }
     .modal-foot .btn-primary { width: 100%; padding: 12px; }
+
+    /* TEDENSKA POROČILA KARTICE */
+    details.week-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      background: #fbfcfb;
+    }
+    details.week-card[open] { background: #fff; box-shadow: var(--shadow); }
+    details.week-card summary {
+      cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 6px;
+    }
+    details.week-card summary::-webkit-details-marker { display: none; }
+    .week-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .week-title { font-size: 14px; font-weight: 800; color: var(--primary); }
+    .week-count {
+      font-size: 12px; font-weight: 800; background: var(--primary-soft);
+      color: var(--primary); padding: 3px 9px; border-radius: 99px; white-space: nowrap;
+    }
+    .week-recips { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--text); }
+    .week-recip-row { display: flex; justify-content: space-between; gap: 8px; }
+    .badge-ok { color: #137333; font-weight: 700; white-space: nowrap; }
+    .badge-wait { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .week-hint { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+    .week-details { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .week-label { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--primary); letter-spacing: 0.3px; }
+    .week-report-body {
+      white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.5;
+      background: #f3f6f4; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      max-height: 320px; overflow-y: auto;
+    }
+    .week-resp-box { border-top: 1px dashed var(--border); padding-top: 8px; font-size: 13px; }
+    .btn-more {
+      width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px;
+      border: 1px solid var(--primary); background: #fff; color: var(--primary);
+      font-size: 13px; font-weight: 800; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -248,7 +271,7 @@
       <ul>
         <li><strong>Kateri podatki se zbirajo:</strong> vrsta zaznane vonjave, datum in ura zaznave, ime najbližje ulice (brez hišne številke) ter geografske koordinate, ki jih potrdite na zemljevidu.</li>
         <li><strong>Namen obdelave:</strong> vodenje zbirne statistike in posredovanje tedenskih poročil pristojnim inšpekcijskim ter občinskim organom.</li>
-        <li><strong>Javni prikaz:</strong> na javnem zemljevidu so lokacije prikazane izključno zaokroženo na približno 100 m mrežo in brez hišnih številk.</li>
+        <li><strong>Javni prikaz:</strong> na javnem zemljevidu so lokacije prikazane izključno zaokroženo na približno 250 m mrežo in brez hišnih številk.</li>
         <li><strong>Zunanji obdelovalci:</strong> podatki o prijavah se shranjujejo v Google Workspace (Google Sheets / Apps Script), spletni vmesnik gostuje na GitHub Pages, za zemljevide in določanje imena ulice pa se uporabljata OpenStreetMap / Nominatim ter knjižnice jsDelivr/unpkg (ti servisi lahko pri nalaganju tehnično obdelajo IP naslov).</li>
         <li><strong>Hramba in pravice:</strong> podatki se hranijo do zaključka obravnave problematike oziroma trajno v anonimizirani statistični obliki. V skladu z GDPR imate pravico do vpogleda, popravka ali izbrisa morebitnih osebnih podatkov prek zgornjega e-poštnega naslova ter pravico do pritožbe pri Informacijskem pooblaščencu RS.</li>
       </ul>
@@ -684,6 +707,10 @@
     finally { loader.classList.remove('show'); }
   }
 
+  /* --- TEDENSKA POROČILA (KARTICE + PRIKAŽI VEČ) --- */
+  let weeklyDataAll = [];
+  let weeklyVisibleCount = 3;
+
   async function loadStatusSummary() {
     try {
       const res = await fetch(API_URL, {
@@ -693,56 +720,119 @@
       });
       const data = JSON.parse(await res.text());
       if (!data || !data.ok) return;
-      const lwEl = document.getElementById('lastWeeklyText');
-      const list = document.getElementById('responsesList');
-      list.replaceChildren();
-      const entries = Array.isArray(data.weekly) ? data.weekly : [];
-      if (!entries.length) {
-        lwEl.textContent = 'Podatki o pošiljanju in odgovorih bodo prikazani po prvem evidentiranem tedenskem poročilu.';
-        return;
-      }
-      const latest = entries[0];
-      lwEl.textContent = `Zadnje evidentirano obdobje: ${formatDateShort(latest.periodStart)}–${formatDateShort(latest.periodEnd)}.`;
-      const groups = new Map();
-      entries.forEach(entry => {
-        const key = entry.periodStart + '|' + entry.periodEnd;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(entry);
-      });
-      [...groups.entries()].slice(0, 8).forEach(([key, group], idx) => {
-        const [from, to] = key.split('|');
-        const section = document.createElement('details');
-        section.className = 'resp-period';
-        if (idx === 0) section.open = true; // najnovejši teden ostane odprt
-        const heading = document.createElement('summary');
-        heading.textContent = `${formatDateShort(from)}–${formatDateShort(to)}`;
-        section.appendChild(heading);
-        group.forEach(entry => {
-          const item = document.createElement('div');
-          item.className = 'resp-item';
-          const title = document.createElement('strong');
-          title.textContent = entry.institution;
-          const status = document.createElement('span');
-          status.className = 'resp-status';
-          status.textContent = entry.status === 'Odgovor prejet' ? 'Odgovor prejet' : 'Poslano – odgovor še ni prejet';
-          item.append(title, status);
-          if (entry.responseDate) {
-            const date = document.createElement('div');
-            date.className = 'resp-date';
-            date.textContent = 'Datum odgovora: ' + formatDateShort(entry.responseDate);
-            item.appendChild(date);
-          }
-          if (entry.responseText) {
-            const content = document.createElement('p');
-            content.className = 'resp-text';
-            content.textContent = entry.responseText;
-            item.appendChild(content);
-          }
-          section.appendChild(item);
-        });
-        list.appendChild(section);
-      });
+      weeklyDataAll = Array.isArray(data.weekly) ? data.weekly : [];
+      weeklyVisibleCount = 3;
+      renderWeeklyList();
     } catch (e) { console.error(e); }
+  }
+
+  function renderWeeklyList() {
+    const lwEl = document.getElementById('lastWeeklyText');
+    const list = document.getElementById('responsesList');
+    list.replaceChildren();
+
+    if (!weeklyDataAll.length) {
+      lwEl.textContent = 'Podatki o pošiljanju in odgovorih bodo prikazani po prvem evidentiranem tedenskem poročilu.';
+      return;
+    }
+
+    const latest = weeklyDataAll[0];
+    lwEl.textContent = `Zadnje evidentirano obdobje: ${formatDateShort(latest.periodStart)}–${formatDateShort(latest.periodEnd)}.`;
+
+    const visible = weeklyDataAll.slice(0, weeklyVisibleCount);
+    visible.forEach(w => {
+      const card = document.createElement('details');
+      card.className = 'week-card';
+
+      const summary = document.createElement('summary');
+
+      const top = document.createElement('div');
+      top.className = 'week-top';
+      const title = document.createElement('span');
+      title.className = 'week-title';
+      title.textContent = `Teden ${formatDateShort(w.periodStart)}–${formatDateShort(w.periodEnd)}`;
+      const countBadge = document.createElement('span');
+      countBadge.className = 'week-count';
+      countBadge.textContent = `${w.reportCount || 0} prijav`;
+      top.append(title, countBadge);
+
+      const recipsWrap = document.createElement('div');
+      recipsWrap.className = 'week-recips';
+      const recips = Array.isArray(w.recipients) ? w.recipients : [];
+      recips.forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'week-recip-row';
+        const name = document.createElement('span');
+        name.textContent = r.institution;
+        const st = document.createElement('span');
+        const hasResp = r.status === 'Odgovor prejet' || Boolean(r.responseText);
+        st.className = hasResp ? 'badge-ok' : 'badge-wait';
+        st.textContent = hasResp ? 'Odgovor prejet' : 'Poslano';
+        row.append(name, st);
+        recipsWrap.appendChild(row);
+      });
+
+      const hint = document.createElement('div');
+      hint.className = 'week-hint';
+      hint.textContent = 'Klikni za prikaz poslanega poročila in odgovorov ▾';
+
+      summary.append(top, recipsWrap, hint);
+      card.appendChild(summary);
+
+      const details = document.createElement('div');
+      details.className = 'week-details';
+
+      const rLabel = document.createElement('div');
+      rLabel.className = 'week-label';
+      rLabel.textContent = 'Poslano poročilo';
+      details.appendChild(rLabel);
+
+      const rBody = document.createElement('div');
+      rBody.className = 'week-report-body';
+      rBody.textContent = w.reportBody || 'Celotno besedilo za to starejše poročilo še ni bilo shranjeno.';
+      details.appendChild(rBody);
+
+      const aLabel = document.createElement('div');
+      aLabel.className = 'week-label';
+      aLabel.textContent = 'Odgovori institucij';
+      details.appendChild(aLabel);
+
+      const answered = recips.filter(r => r.responseText);
+      if (answered.length) {
+        answered.forEach(r => {
+          const box = document.createElement('div');
+          box.className = 'week-resp-box';
+          const head = document.createElement('strong');
+          head.textContent = r.institution + (r.responseDate ? ` (${formatDateShort(r.responseDate)})` : '');
+          const txt = document.createElement('p');
+          txt.className = 'resp-text';
+          txt.textContent = r.responseText;
+          box.append(head, txt);
+          details.appendChild(box);
+        });
+      } else {
+        const none = document.createElement('div');
+        none.className = 'resp-status';
+        none.textContent = 'Za ta teden še ni prejetih odgovorov.';
+        details.appendChild(none);
+      }
+
+      card.appendChild(details);
+      list.appendChild(card);
+    });
+
+    if (weeklyVisibleCount < weeklyDataAll.length) {
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'btn-more';
+      const remaining = weeklyDataAll.length - weeklyVisibleCount;
+      moreBtn.textContent = `Prikaži več (${Math.min(5, remaining)} od ${remaining})`;
+      moreBtn.onclick = () => {
+        weeklyVisibleCount += 5;
+        renderWeeklyList();
+      };
+      list.appendChild(moreBtn);
+    }
   }
 
   function formatDateShort(value) {
@@ -778,7 +868,7 @@
     return m ? Number(m[1]) : -1;
   }
 
-function localDateISO(offsetDays = 0) {
+  function localDateISO(offsetDays = 0) {
     const d = new Date();
     d.setHours(12, 0, 0, 0);
     d.setDate(d.getDate() - offsetDays);
@@ -812,7 +902,7 @@ function localDateISO(offsetDays = 0) {
         if (!Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
         const topType = Object.entries(b.types).sort((a, c) => c[1] - a[1])[0]?.[0] || '';
         L.circle([b.lat, b.lng], {
-          radius: 200, // polmer v metrih (100 m polmer = 200 m premer; za 100 m premer vpiši 50)
+          radius: 200,
           color: '#164f3a',
           weight: 1.5,
           fillColor: '#247452',
