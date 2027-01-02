@@ -812,7 +812,7 @@ function localDateISO(offsetDays = 0) {
         if (!Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return;
         const topType = Object.entries(b.types).sort((a, c) => c[1] - a[1])[0]?.[0] || '';
         L.circle([b.lat, b.lng], {
-          radius: 100, // polmer v metrih (100 m polmer = 200 m premer; za 100 m premer vpiši 50)
+          radius: 200, // polmer v metrih (100 m polmer = 200 m premer; za 100 m premer vpiši 50)
           color: '#164f3a',
           weight: 1.5,
           fillColor: '#247452',
